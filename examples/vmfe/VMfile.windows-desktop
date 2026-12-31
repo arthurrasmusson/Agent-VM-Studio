@@ -1,0 +1,20 @@
+# vmfe example: Windows 10/11 desktop VM with OVMF, TPM 2.0, Looking Glass B8 IDD, and virtio-fs
+# Attach any GPU via `--gpu passthrough:0000:01:00.0`, `--gpu sriov:auto`, `--gpu mdev:<type>`, or `--gpu vgsp:4g`.
+FROM windows:10
+
+# vmfe: name win-desktop
+# vmfe: os windows
+# vmfe: firmware uefi
+# vmfe: tpm true
+# vmfe: cpu 4c1t
+# vmfe: memory 8G
+# vmfe: disk 64G
+# vmfe: driver auto
+# vmfe: display looking-glass
+# vmfe: user vmfe
+# vmfe: password vmfe
+# vmfe: lang en-US
+# vmfe: share ~/shared:C:\vmfe:vmfe
+# vmfe: nic dhcp=true
+
+CMD ["cmd.exe", "/c", "start", "", "C:\\Windows\\explorer.exe"]

@@ -1,0 +1,16 @@
+# vmfe example: Linux CUDA workstation VM with optional Open-IOV vGSP mdev
+FROM ubuntu:24.04
+
+# vmfe: name vmfe-linux-cuda
+# vmfe: cpu 4c1t
+# vmfe: memory 8G
+# vmfe: disk 32G
+# vmfe: driver nvidia
+# vmfe: gpu vgsp:2g
+# vmfe: firmware uefi
+# vmfe: tpm true
+# vmfe: display spice
+# vmfe: share ~/shared:/mnt/vmfe:vmfe
+
+RUN apt-get update && apt-get install -y --no-install-recommends python3
+CMD ["/bin/bash"]

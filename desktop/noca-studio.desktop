@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=NOCA Studio
+GenericName=Multi-VM AI Studio
+Comment=Orchestrate KVM/libvirt VMs, native Looking Glass displays, Computer-Use models, and OpenCode AI agent swarms
+Exec=noca-studio
+Icon=noca-studio
+Terminal=false
+StartupNotify=true
+Categories=Development;System;Emulator;
+Keywords=VM;libvirt;Looking Glass;KVM;AI;Swarm;OpenCode;NOCA;VMFE;
+StartupWMClass=noca-studio-shell

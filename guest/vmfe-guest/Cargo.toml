@@ -1,0 +1,20 @@
+[package]
+name = "vmfe-guest"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "vmfe guest agent: cross-platform NDJSON control daemon over virtio-serial, Unix sockets, or TCP"
+
+[[bin]]
+name = "vmfe-guest"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"

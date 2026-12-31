@@ -1,0 +1,14 @@
+# vmfe example: minimal Linux microVM (no GPU required; valid Dockerfile syntax)
+FROM ubuntu:24.04
+
+# vmfe: name vmfe-microvm
+# vmfe: microvm true
+# vmfe: cpu 2c1t
+# vmfe: memory 2G
+# vmfe: disk 8G
+# vmfe: driver none
+# vmfe: display spice
+# vmfe: tpm true
+
+RUN echo "vmfe microvm ready" > /opt/vmfe-ready
+CMD ["/bin/cat", "/opt/vmfe-ready"]

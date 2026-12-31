@@ -1,0 +1,18 @@
+# vmfe example: Windows disposable browser template (Qubes-style DispVM source)
+# Build once with a Windows ISO, then run an ephemeral browser:
+#   vmfe disp win-browser --no-share --gui -- chrome
+FROM windows:10
+
+# vmfe: name win-browser
+# vmfe: os windows
+# vmfe: firmware uefi
+# vmfe: tpm true
+# vmfe: cpu 4c1t
+# vmfe: memory 6G
+# vmfe: disk 64G
+# vmfe: driver none
+# vmfe: display looking-glass
+# vmfe: user vmfe
+# vmfe: password vmfe
+
+CMD ["cmd.exe", "/c", "start", "", "chrome.exe"]

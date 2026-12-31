@@ -28,6 +28,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/NVIDIA/NOCA/internal/config"
+	"github.com/NVIDIA/NOCA/internal/libvirt"
 	"github.com/NVIDIA/NOCA/internal/sandbox"
 	"github.com/NVIDIA/NOCA/internal/strutil"
 	"github.com/NVIDIA/NOCA/internal/vm"
@@ -51,8 +52,11 @@ const (
 
 var vmCreateCmd = &cobra.Command{
 	Use:   "create",
-	Short: "Create and provision a new local Multipass VM",
+	Short: "Create and provision a new local Multipass or libvirt/vGSP VM",
 	RunE: func(cmd *cobra.Command, args []string) error {
+		if shouldUseLibvirtProvider(cmd) {
+			return runLibvirtCreateFromFlags(cmd, args)
+		}
 		reporter := newVMCreateReporter(cmd)
 		record, err := newVMManager().Create(cmd.Context(), vm.CreateOptions{
 			NOCAServicesVersion: vmServiceVersionFromFlagOrConfig(cmd),
@@ -324,6 +328,9 @@ var vmTestCmd = &cobra.Command{
 			}
 			return renderVMServicesResult(cmd.OutOrStdout(), status, err)
 		}
+		if record.Kind == vm.KindLibvirt {
+			return runLibvirtVMTest(cmd, record)
+		}
 		port := record.Port
 		if port <= 0 {
 			port = defaultSSHPort
@@ -480,6 +487,13 @@ var newVMManager = func() vmManager {
 	manager.ServiceStatusChecker = serviceInstaller
 	manager.ServiceController = serviceInstaller
 	manager.SandboxLinkStore = sandboxLinkStoreAdapter{store: sandbox.NewStore(config.SandboxesPath())}
+	manager.LibvirtDestroyer = func(ctx context.Context, record vm.Record) error {
+		domName := record.DisplayName
+		if record.Libvirt != nil && record.Libvirt.DomainName != "" {
+			domName = record.Libvirt.DomainName
+		}
+		return libvirt.DeleteVM(ctx, libvirt.NewVirsh(), domName)
+	}
 	manager.UnlinkSandbox = func(ctx context.Context, sandboxID string) error {
 		linker := buildSandboxLinker(manager.Store)
 		_, err := unlinkSandboxWithGatewayLock(ctx, linker, sandboxID)
@@ -622,7 +636,7 @@ func renderVMList(out io.Writer, records []vm.Record, linkedSandboxByVM map[stri
 		groups[record.Kind] = append(groups[record.Kind], record)
 	}
 
-	order := []vm.Kind{vm.KindMultipass, vm.KindBYOVM, vm.KindLocal}
+	order := []vm.Kind{vm.KindMultipass, vm.KindLibvirt, vm.KindBYOVM, vm.KindLocal}
 	for _, kind := range order {
 		group := groups[kind]
 		if len(group) == 0 {
@@ -637,10 +651,12 @@ func renderVMList(out io.Writer, records []vm.Record, linkedSandboxByVM map[stri
 
 func renderVMGroup(out io.Writer, kind vm.Kind, records []vm.Record, linkedSandboxByVM map[string]string) error {
 	title := "BYOVM"
-	if kind == vm.KindMultipass {
+	switch kind {
+	case vm.KindMultipass:
 		title = "Multipass"
-	}
-	if kind == vm.KindLocal {
+	case vm.KindLibvirt:
+		title = "Libvirt"
+	case vm.KindLocal:
 		title = "Local"
 	}
 	if _, err := fmt.Fprintln(out, title); err != nil {
@@ -1008,6 +1024,7 @@ func passwordKeyboardInteractive(password string) ssh.KeyboardInteractiveChallen
 func init() {
 	vmTestCmd.Flags().Bool("ssh-details", false, "Report negotiated SSH algorithms and the verified host-key fingerprint")
 	vmCreateCmd.Flags().String(serviceTagFlagName, "", "Controller package tag (v0.0.6 from Releases or controllers-dev-1.2.3 from Actions); overrides configured version")
+	addLibvirtCreateFlags(vmCreateCmd)
 
 	vmAddCmd.Flags().String("kind", "", "VM kind (byovm|multipass); defaults to byovm in non-interactive mode. Multipass add only provisions desktop access; use byovm to deploy NOCA services")
 	vmAddCmd.Flags().String("name", "", "Display name for the VM (required in non-interactive mode)")

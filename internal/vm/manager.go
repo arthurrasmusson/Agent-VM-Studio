@@ -95,6 +95,7 @@ type ServiceLifecycleController interface {
 type Manager struct {
 	Store                   *Store
 	Multipass               Multipass
+	LibvirtDestroyer        func(context.Context, Record) error
 	SandboxLinkStore        SandboxLinkStore
 	UnlinkSandbox           func(context.Context, string) error
 	Validator               Validator
@@ -220,14 +221,12 @@ func (m *Manager) removeOrDestroy(ctx context.Context, id string, destroyInstanc
 	}
 
 	if destroyInstance && record.Kind == KindMultipass {
-		if m.Multipass == nil {
-			return fmt.Errorf("multipass client is required")
+		if err := m.destroyMultipassInstance(ctx, record); err != nil {
+			return err
 		}
-		instanceName := recordMultipassInstanceName(record)
-		if instanceName == "" {
-			return fmt.Errorf("multipass instance name is required")
-		}
-		if err := m.Multipass.Delete(ctx, instanceName); err != nil && !isMissingMultipassInstanceError(err) {
+	}
+	if destroyInstance && record.Kind == KindLibvirt && m.LibvirtDestroyer != nil {
+		if err := m.LibvirtDestroyer(ctx, record); err != nil {
 			return err
 		}
 	}
@@ -235,6 +234,20 @@ func (m *Manager) removeOrDestroy(ctx context.Context, id string, destroyInstanc
 		return err
 	}
 	return m.Store.Delete(id)
+}
+
+func (m *Manager) destroyMultipassInstance(ctx context.Context, record Record) error {
+	if m.Multipass == nil {
+		return fmt.Errorf("multipass client is required")
+	}
+	instanceName := recordMultipassInstanceName(record)
+	if instanceName == "" {
+		return fmt.Errorf("multipass instance name is required")
+	}
+	if err := m.Multipass.Delete(ctx, instanceName); err != nil && !isMissingMultipassInstanceError(err) {
+		return err
+	}
+	return nil
 }
 
 func recordMultipassInstanceName(record Record) string {

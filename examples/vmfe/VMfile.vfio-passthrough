@@ -1,0 +1,16 @@
+# vmfe example: vendor-neutral PCI GPU passthrough (works with AMD, Intel, or NVIDIA VFIO passthrough)
+# Replace 0000:01:00.0 with your GPU's PCI address from `vmfe info` or `lspci -Dnn`.
+FROM ubuntu:24.04
+
+# vmfe: name vmfe-vfio-gpu
+# vmfe: cpu 4c1t
+# vmfe: memory 8G
+# vmfe: disk 32G
+# vmfe: gpu passthrough:0000:01:00.0
+# vmfe: driver none
+# vmfe: firmware uefi
+# vmfe: tpm true
+# vmfe: display spice
+# vmfe: share ~/shared:/mnt/vmfe:vmfe
+
+CMD ["/bin/bash"]

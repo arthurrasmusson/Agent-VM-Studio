@@ -4,9 +4,37 @@
 version: 2
 
 release:
-  name_template: "NVIDIA-Labs Open Computer Agent (NOCA) {{ .Tag }}"
+  name_template: "noca-studio {{ .Tag }}"
 
 builds:
+  - id: noca-studio
+    main: ./cmd/noca-studio
+    binary: noca-studio
+    ldflags:
+      - -s -w
+      - -X github.com/NVIDIA/NOCA/internal/buildinfo.Version={{.Version}}
+      - -X github.com/NVIDIA/NOCA/internal/buildinfo.Commit={{.Commit}}
+      - -X github.com/NVIDIA/NOCA/internal/buildinfo.Date={{.Date}}
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+
+  - id: vmfe
+    main: ./cmd/vmfe
+    binary: vmfe
+    ldflags:
+      - -s -w
+      - -X github.com/NVIDIA/NOCA/internal/buildinfo.Version={{.Version}}
+      - -X github.com/NVIDIA/NOCA/internal/buildinfo.Commit={{.Commit}}
+      - -X github.com/NVIDIA/NOCA/internal/buildinfo.Date={{.Date}}
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+
   - id: noca
     main: .
     binary: noca
@@ -25,7 +53,7 @@ builds:
 archives:
   - id: default
     format: tar.gz
-    name_template: "noca_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    name_template: "noca-studio_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     files:
       - LICENSE
       - NOTICE
@@ -36,6 +64,7 @@ archives:
       - THIRD_PARTY_NPM_DEPENDENCIES.csv
       - THIRD_PARTY_NPM_DEPENDENCIES.csv.license
       - third_party/licenses/**/*
+      - desktop/noca-studio.desktop
 
 checksum:
   name_template: "checksums.txt"

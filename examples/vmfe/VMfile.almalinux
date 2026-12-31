@@ -1,0 +1,11 @@
+# vmfe example: Dockerfile-portable VMfile (works with both `vmfe build` and `docker build -f`)
+FROM almalinux:10
+LABEL org.vmfe.name="vmfe-almalinux-portable" org.vmfe.microvm="1" org.vmfe.driver="none"
+# vmfe: cpu 2c1t
+# vmfe: memory 1G
+# vmfe: disk 4G
+# vmfe: firmware uefi
+# vmfe: tpm true
+# vmfe: display spice
+RUN echo "portable vmfile" > /opt/vmfe-portable.txt
+CMD ["cat", "/opt/vmfe-portable.txt"]

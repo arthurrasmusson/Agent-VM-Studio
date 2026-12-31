@@ -1,0 +1,16 @@
+[Unit]
+Description=vmfe optional Open-IOV vGSP physical backend + host accelerator driver
+After=local-fs.target systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+ConditionKernelCommandLine=!vmfe.skip_vgsp
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/vmfe/vmfe-vgsp-boot.sh
+TimeoutStartSec=180
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

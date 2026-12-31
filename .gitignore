@@ -38,9 +38,16 @@ executables/
 .worktrees/
 *.env
 **/__pycache__
+.ruff_cache/
 
 # Local GitHub Actions
 .act.secrets
 .act.vars
 .act.event.json
 .artifacts/
+
+# vmfe build outputs
+/bin/
+/vmfe
+guest/vmfe-guest/target/
+!guest/bin/vmfe-guest.exe

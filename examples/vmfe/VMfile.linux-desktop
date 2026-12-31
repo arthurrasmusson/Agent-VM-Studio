@@ -1,0 +1,19 @@
+# vmfe example: Ubuntu 24.04 Graphical Desktop (XFCE4 + LightDM auto-login) with GPU driver auto-setup
+# Attach any GPU via `--gpu passthrough:0000:01:00.0`, `--gpu sriov:auto`, `--gpu mdev:<type>`, or `--gpu vgsp:2g`.
+# Choose guest GPU driver via `# vmfe: driver nvidia|nouveau|nvdriver|none` (auto selects nvidia when a GPU is attached).
+FROM ubuntu:24.04
+
+# vmfe: name vmfe-linux-desktop
+# vmfe: os linux
+# vmfe: image ubuntu:24.04
+# vmfe: cpu 4c1t
+# vmfe: memory 4G
+# vmfe: disk 24G
+# vmfe: driver auto
+# vmfe: desktop xfce
+# vmfe: display spice
+# vmfe: user ubuntu
+# vmfe: password vmfe
+# vmfe: share ~/shared:/mnt/vmfe:vmfe
+
+CMD ["/usr/bin/xfce4-terminal"]

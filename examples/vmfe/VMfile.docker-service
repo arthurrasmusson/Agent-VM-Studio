@@ -1,0 +1,14 @@
+# vmfe example: Linux VM with Docker and a host virtio-fs share for container/image migration
+FROM ubuntu:24.04
+
+# vmfe: name vmfe-docker
+# vmfe: cpu 4c1t
+# vmfe: memory 4G
+# vmfe: disk 24G
+# vmfe: driver none
+# vmfe: display spice
+# vmfe: docker true
+# vmfe: docker_image postgres:16
+# vmfe: share /tmp/vmfe-share
+
+CMD ["/bin/bash"]

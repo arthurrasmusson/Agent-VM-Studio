@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOCA Studio</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="app" class="adobe-shell">
+    <!-- Top Adobe Application & Workspace Bar -->
+    <header class="appbar">
+      <div class="appbar-left">
+        <div class="adobe-tile" title="NOCA Studio — Native Looking Glass · VMFE · OpenCode">Ns</div>
+        <nav class="menubar" id="menubar">
+          <div class="menu-wrap">
+            <button class="menu-btn" data-menu="file">File</button>
+            <div class="menu-pop hidden" id="menu-file">
+              <button data-mact="new-vm">New VM from VMfile…</button>
+              <button data-mact="quick-ubuntu">Quick Build Ubuntu 24.04 VM</button>
+              <button data-mact="new-session">New AI Session</button>
+              <hr />
+              <button data-mact="refresh">Refresh Fleet</button>
+            </div>
+          </div>
+          <div class="menu-wrap">
+            <button class="menu-btn" data-menu="vm">VM</button>
+            <div class="menu-pop hidden" id="menu-vm">
+              <button data-mact="vm-start">Start Focused VM</button>
+              <button data-mact="vm-restart">Restart Focused VM</button>
+              <button data-mact="vm-stop">Stop Focused VM</button>
+              <hr />
+              <button data-mact="vm-template">Save Focused VM as Template…</button>
+              <button data-mact="vm-rm" class="danger-item">Delete Focused VM…</button>
+            </div>
+          </div>
+          <div class="menu-wrap">
+            <button class="menu-btn" data-menu="display">Display</button>
+            <div class="menu-pop hidden" id="menu-display">
+              <button data-mact="vm-fullscreen">Fullscreen Focused VM (F11)</button>
+              <button data-mact="lg-embed">Embed Looking Glass in Monitor</button>
+              <button data-mact="lg-embed-all">Embed Looking Glass on All Visible VMs</button>
+              <button data-mact="lg-pop">Pop-Out Looking Glass / SPICE</button>
+              <button data-mact="lg-stop-all">Close All Embedded Looking Glass</button>
+              <hr />
+              <button data-mact="layout-focus">1×1 Single VM View</button>
+              <button data-mact="layout-split">2×1 Split Wall</button>
+              <button data-mact="layout-quad">2×2 Quad Wall</button>
+              <button data-mact="layout-wall">3×3 Wall</button>
+              <button data-mact="layout-all">ALL VMs Auto-Wall</button>
+            </div>
+          </div>
+          <div class="menu-wrap">
+            <button class="menu-btn" data-menu="swarm">Swarm</button>
+            <div class="menu-pop hidden" id="menu-swarm">
+              <button data-mact="open-swarm">Launch Multi-VM AI Swarm…</button>
+              <button data-mact="tab-swarm">Open Swarm Timeline</button>
+            </div>
+          </div>
+          <div class="menu-wrap">
+            <button class="menu-btn" data-menu="models">Models</button>
+            <div class="menu-pop hidden" id="menu-models">
+              <button data-mact="open-models">Models &amp; API Providers…</button>
+              <button data-mact="test-model">Test Active Model Now</button>
+              <button data-mact="palette">Command Palette (Ctrl+K)</button>
+            </div>
+          </div>
+        </nav>
+      </div>
+
+      <!-- Adobe Premiere-Style Workspace Presets -->
+      <div class="ws-strip" id="ws-strip">
+        <button class="ws-tab active" data-ws="studio">Studio</button>
+        <button class="ws-tab" data-ws="wall">Multi-VM Wall</button>
+        <button class="ws-tab" data-ws="swarm">Swarm</button>
+        <button class="ws-tab" data-ws="builder">VM Builder</button>
+      </div>
+
+      <div class="appbar-right">
+        <button class="chip chip-btn" id="chip-gpu" title="Click to load Open-IOV vgsp on host">GPU: …</button>
+        <span class="chip" id="chip-lg" title="Looking Glass Native Integration">LG: …</span>
+        <button class="chip chip-btn" id="chip-model" title="Click to test active AI model">Model: …</button>
+        <button class="abtn abtn-primary" id="btn-top-swarm">⚡ Swarm</button>
+      </div>
+    </header>
+
+    <!-- Main Workbench -->
+    <div class="workbench">
+      <!-- Vertical Adobe Tool Rail -->
+      <aside class="toolrail" id="toolrail">
+        <button class="rail-btn active" id="rail-pointer" title="Direct VM Control (V)">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor"><path d="M4 2.5L15.5 10l-5.2 1.1L8 16.5 4 2.5z"/></svg>
+        </button>
+        <button class="rail-btn" id="rail-kb" title="Toggle Keyboard Capture (K)">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M5.5 8.5h1M8.5 8.5h1M11.5 8.5h1M14.5 8.5h0M6 12h8"/></svg>
+        </button>
+        <button class="rail-btn" id="rail-grid" title="Cycle Multi-VM Wall Layout (1×1 / 2×1 / 2×2 / 3×3)">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>
+        </button>
+        <button class="rail-btn" id="rail-lg" title="Embed Native Looking Glass in Focused Monitor">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="3.5" width="15" height="10.5" rx="1.5"/><path d="M7 17h6M10 14v3"/></svg>
+        </button>
+        <button class="rail-btn" id="rail-fullscreen" title="Seamless VM Fullscreen (F11)">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg>
+        </button>
+        <button class="rail-btn" id="rail-snap" title="Capture Focused VM Screenshot">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6.5h3l1.2-2h5.6l1.2 2h3v9.5H3V6.5z"/><circle cx="10" cy="11.2" r="2.7"/></svg>
+        </button>
+        <div class="rail-sep"></div>
+        <button class="rail-btn" id="rail-new-vm" title="Build / Install New VM">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 4v12M4 10h12"/></svg>
+        </button>
+        <button class="rail-btn" id="rail-swarm" title="Launch Multi-VM AI Swarm">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor"><path d="M11 2L4.5 11h4.8L8.5 18 15.5 9h-4.8L11 2z"/></svg>
+        </button>
+        <div class="rail-spacer"></div>
+        <button class="rail-btn" id="rail-palette" title="Command Palette (Ctrl+K)">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17"/></svg>
+        </button>
+        <button class="rail-btn" id="rail-settings" title="Models &amp; API Providers">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="2.8"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"/></svg>
+        </button>
+      </aside>
+
+      <!-- Left VMware-Style Library Dock -->
+      <aside id="left-dock" class="panel left-dock">
+        <div class="panel-tabs">
+          <button class="ptab active" data-ltab="library">Library</button>
+          <button class="ptab" data-ltab="media">Media &amp; ISOs</button>
+          <button class="ptab" data-ltab="history">History</button>
+          <button id="btn-refresh-fleet" class="panel-icon" title="Refresh">↻</button>
+        </div>
+
+        <!-- Library Tab -->
+        <div id="lpane-library" class="lpane active">
+          <div class="group-head">
+            <span>LOCAL VMS (LIBVIRT)</span>
+            <div class="group-acts">
+              <button id="btn-select-all-vms" class="micro-btn" title="Select all running">All</button>
+              <button id="btn-add-vm-side" class="micro-btn" title="Build new VM">+</button>
+            </div>
+          </div>
+          <div id="vm-list" class="item-list"></div>
+
+          <div class="group-head">
+            <span>TEMPLATES</span>
+            <span class="badge-num" id="tpl-count">0</span>
+          </div>
+          <div id="template-list" class="item-list"></div>
+
+          <details class="remote-group" id="remote-group">
+            <summary class="group-head summary-head">
+              <span>REMOTE NOCA BYOVMS</span>
+              <span class="badge-num" id="byovm-count">0</span>
+            </summary>
+            <div id="byovm-list" class="item-list"></div>
+          </details>
+        </div>
+
+        <!-- Media & ISOs Tab -->
+        <div id="lpane-media" class="lpane">
+          <div class="group-head">
+            <span>LOCAL ISOS &amp; IMAGES</span>
+            <span class="badge-num" id="media-count">0</span>
+          </div>
+          <div id="media-list" class="item-list"></div>
+        </div>
+
+        <!-- History Tab -->
+        <div id="lpane-history" class="lpane">
+          <div class="group-head">
+            <span>SWARM RUNS</span>
+            <button id="btn-new-swarm-side" class="micro-btn">+</button>
+          </div>
+          <div id="swarm-list" class="item-list"></div>
+
+          <div class="group-head">
+            <span>AI SESSIONS</span>
+            <button id="btn-new-session" class="micro-btn">+</button>
+          </div>
+          <div id="session-list" class="item-list"></div>
+        </div>
+      </aside>
+
+      <!-- Center Stage: Program Monitor (Looking Glass) + Bottom Timeline/Console -->
+      <main class="center-col">
+        <!-- Program Monitor Panel -->
+        <section class="panel monitor-panel" id="monitor-panel">
+          <div class="panel-tabs monitor-tabs-bar">
+            <div id="vm-tabs" class="vm-tabs"></div>
+            <div class="monitor-top-right">
+              <button id="btn-embed-all-lg" class="micro-btn" title="Embed Looking Glass across all visible VMs">All LG</button>
+              <div class="seg" id="layout-switcher">
+                <button data-layout="focus" class="seg-btn active">1×1</button>
+                <button data-layout="split" class="seg-btn">2×1</button>
+                <button data-layout="quad" class="seg-btn">2×2</button>
+                <button data-layout="wall" class="seg-btn">3×3</button>
+                <button data-layout="all" class="seg-btn">ALL</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Multi-VM Looking Glass & Live Canvas Stage -->
+          <div id="vm-grid" class="vm-grid layout-focus"></div>
+
+          <!-- Premiere-Style Monitor Transport Footer -->
+          <div class="monitor-footer">
+            <div class="mf-left">
+              <span id="mf-source" class="mf-tag">Standby</span>
+              <span id="mf-dims" class="mf-meta">—</span>
+              <span id="mf-cursor" class="mf-meta"></span>
+              <select id="fps-select" class="aselect aselect-sm" title="Native Looking Glass &amp; SPICE always run at full guest framerate">
+                <option value="0" selected>Native Full FPS</option>
+                <option value="500">Fallback FB (2 fps)</option>
+              </select>
+            </div>
+            <div class="mf-center">
+              <button id="btn-mf-start" class="abtn abtn-sm" title="Start focused VM">▶ Start</button>
+              <button id="btn-mf-stop" class="abtn abtn-sm" title="Stop focused VM">■ Stop</button>
+              <button id="btn-mf-kb" class="abtn abtn-sm" title="Send keyboard directly to focused VM">⌨ KB: Off</button>
+              <div class="menu-wrap">
+                <button class="abtn abtn-sm" data-menu="keys">Keys ▾</button>
+                <div class="menu-pop menu-pop-up hidden" id="menu-keys">
+                  <button data-sendkey="Escape">Escape</button>
+                  <button data-sendkey="Return">Enter</button>
+                  <button data-sendkey="Tab">Tab</button>
+                  <button data-sendkey="super">Super / Windows Key</button>
+                  <button data-sendkey="ctrl+c">Ctrl + C</button>
+                  <button data-sendkey="alt+f4">Alt + F4</button>
+                  <button data-sendkey="ctrl+alt+delete">Ctrl + Alt + Del</button>
+                </div>
+              </div>
+            </div>
+            <div class="mf-right">
+              <button id="btn-mf-lg-embed" class="abtn abtn-sm abtn-primary" title="Embed native Looking Glass directly inside this monitor">Embed LG</button>
+              <button id="btn-mf-lg-pop" class="abtn abtn-sm" title="Open pop-out Looking Glass / SPICE window">Pop LG</button>
+              <button id="btn-mf-fullscreen" class="abtn abtn-sm" title="Seamless Fullscreen VM (F11)">⛶ Full</button>
+              <button id="btn-mf-snap" class="abtn abtn-sm" title="Capture lossless PNG screenshot">📷</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Horizontal Drag Splitter -->
+        <div id="h-splitter" class="h-splitter" title="Drag to resize bottom console"></div>
+
+        <!-- Bottom Adobe Timeline & Console Panel -->
+        <section id="bottom-dock" class="panel bottom-dock">
+          <div class="panel-tabs">
+            <button class="ptab active" data-btab="swarm">Swarm Timeline</button>
+            <button class="ptab" data-btab="terminal">Guest Shell</button>
+            <button class="ptab" data-btab="files">Guest Files</button>
+            <button class="ptab" data-btab="builder">VM Builder</button>
+            <button class="ptab" data-btab="logs">Activity Log</button>
+            <div class="ptab-right">
+              <select id="drawer-vm-select" class="aselect aselect-sm" title="Target VM for Shell &amp; Files"></select>
+              <button id="btn-collapse-bottom" class="panel-icon" title="Collapse / Expand">▾</button>
+            </div>
+          </div>
+
+          <!-- Swarm Timeline Pane -->
+          <div id="bpane-swarm" class="bpane active">
+            <div id="swarm-board-empty" class="empty-inline">
+              No active swarm. Prompt in <strong>Agent</strong> or <strong>Swarm</strong> mode on the right — e.g. <em>"Build 2 Ubuntu VMs and benchmark curl latency in parallel"</em> — or click <strong>⚡ Swarm</strong>.
+            </div>
+            <div id="swarm-board-content" class="swarm-board hidden">
+              <div class="sb-top">
+                <div>
+                  <div class="sb-title" id="sb-title"></div>
+                  <div class="mono-dim" id="sb-meta"></div>
+                </div>
+                <div class="sb-acts">
+                  <span id="sb-status" class="status-tag"></span>
+                  <button id="btn-sb-cancel" class="abtn abtn-sm abtn-danger">Stop Swarm</button>
+                </div>
+              </div>
+              <div id="sb-plan" class="sb-box hidden"></div>
+              <div id="sb-workers" class="tracks-list"></div>
+              <div id="sb-summary" class="sb-box hidden"></div>
+            </div>
+          </div>
+
+          <!-- Guest Shell Pane -->
+          <div id="bpane-terminal" class="bpane">
+            <div id="term-output" class="console-log"></div>
+            <form id="term-form" class="console-input-bar">
+              <span class="console-prompt" id="term-prompt">vmfe$</span>
+              <input id="term-cwd" class="ainput ainput-cwd" placeholder="cwd" />
+              <input id="term-cmd" class="ainput ainput-grow" placeholder="Run command via vmfe-guest (zero SSH)…" autocomplete="off" />
+              <button type="submit" class="abtn abtn-sm abtn-primary">Run</button>
+            </form>
+          </div>
+
+          <!-- Guest Files Pane -->
+          <div id="bpane-files" class="bpane">
+            <div class="split-2">
+              <div class="split-col w-38">
+                <div class="sub-bar">
+                  <input id="files-path" class="ainput ainput-grow" value="/" />
+                  <button id="btn-files-go" class="abtn abtn-sm">Go</button>
+                  <button id="btn-files-up" class="abtn abtn-sm">↑</button>
+                </div>
+                <div id="files-list" class="file-list"></div>
+              </div>
+              <div class="split-col flex-1">
+                <div class="sub-bar">
+                  <span id="file-editor-path" class="mono-dim">Select a guest file</span>
+                  <div class="sub-bar-right">
+                    <button id="btn-file-mention" class="abtn abtn-sm">Mention</button>
+                    <button id="btn-file-save" class="abtn abtn-sm abtn-primary">Save</button>
+                  </div>
+                </div>
+                <textarea id="file-editor" class="code-area" spellcheck="false"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- VMfile & ISO Builder Pane -->
+          <div id="bpane-builder" class="bpane">
+            <div class="sub-bar">
+              <select id="preset-select" class="aselect aselect-sm"></select>
+              <input id="build-name" class="ainput" placeholder="VM name" style="width:110px" />
+              <select id="build-gpu" class="aselect aselect-sm" title="GPU attachment">
+                <option value="">GPU: preset</option>
+                <option value="vgsp:4g">vGSP 4G</option>
+                <option value="vgsp:2g">vGSP 2G</option>
+                <option value="vgsp:auto">vGSP Auto</option>
+                <option value="none">No GPU</option>
+              </select>
+              <select id="build-driver" class="aselect aselect-sm" title="Guest GPU Driver">
+                <option value="">Driver: auto</option>
+                <option value="nvidia">NVIDIA (WHQL / OpenRM)</option>
+                <option value="nouveau">Nouveau (Linux)</option>
+                <option value="nvdriver">nvdriver (Linux Rust)</option>
+                <option value="nvdriver-windows">nvdriver-windows (Rust WDDM)</option>
+                <option value="none">None</option>
+              </select>
+              <input id="build-base" class="ainput ainput-grow" placeholder="Base qcow2 or ISO (auto if empty)" />
+              <label class="achk" title="Install XFCE4 graphical desktop (Linux)"><input type="checkbox" id="build-desktop" /> GUI</label>
+              <label class="achk"><input type="checkbox" id="build-start" checked /> Start</label>
+              <label class="achk"><input type="checkbox" id="build-force" /> Force</label>
+              <button id="btn-run-build" class="abtn abtn-sm abtn-primary">Build VM</button>
+            </div>
+            <textarea id="vmfile-editor" class="code-area" spellcheck="false"></textarea>
+          </div>
+
+          <!-- Activity / Build Log Pane -->
+          <div id="bpane-logs" class="bpane">
+            <div class="sub-bar">
+              <span class="mono-dim">Live VM Build &amp; Provisioning Log</span>
+              <button id="btn-clear-build-log" class="abtn abtn-sm" style="margin-left:auto">Clear</button>
+            </div>
+            <pre id="build-log" class="console-log"></pre>
+          </div>
+        </section>
+      </main>
+
+      <!-- Vertical Drag Splitter -->
+      <div id="v-splitter" class="v-splitter" title="Drag to resize AI Studio panel"></div>
+
+      <!-- Right Codex / OpenCode AI Studio Inspector Panel -->
+      <aside id="right-dock" class="panel right-dock">
+        <div class="panel-tabs">
+          <button class="ptab active" data-mode="computer-use">Agent</button>
+          <button class="ptab" data-mode="opencode">OpenCode</button>
+          <button class="ptab" data-mode="swarm">Swarm</button>
+          <button class="ptab" data-mode="noca">NOCA</button>
+          <button id="btn-new-session-top" class="panel-icon" title="New Session">+</button>
+        </div>
+
+        <div class="inspector-bar">
+          <div class="model-row-bar">
+            <select id="session-select" class="aselect aselect-sm aselect-grow" title="Active AI Session / Swarm Worker"></select>
+          </div>
+          <div class="model-row-bar">
+            <select id="model-select" class="aselect aselect-grow" title="Active AI Model"></select>
+            <button id="btn-test-model" class="abtn abtn-sm" title="Ping model">Test</button>
+          </div>
+          <div class="target-bar">
+            <div id="target-chips" class="target-chips"></div>
+            <div class="toggle-pair">
+              <label class="achk" title="Attach live VM screenshots"><input type="checkbox" id="chk-attach-screen" checked /> Vision</label>
+              <label class="achk" title="Require approval for mutating tools"><input type="checkbox" id="chk-approve" /> Ask</label>
+            </div>
+          </div>
+
+          <!-- Inline Swarm Sizing & Strategy Bar (shown in Swarm mode) -->
+          <div id="swarm-inline-opts" class="swarm-controls hidden">
+            <div class="sc-row">
+              <label class="sc-label">Size
+                <input id="inline-swarm-size" type="number" min="0" max="256" value="0" class="ainput" style="width:68px" title="0 = Auto (AI decides), or enter any VM count (1..256)" />
+                <span class="mono-dim" id="inline-swarm-size-lbl">Auto</span>
+              </label>
+              <label class="sc-label">Strategy
+                <select id="inline-swarm-strategy" class="aselect aselect-sm">
+                  <option value="coordinator">Coordinator</option>
+                  <option value="parallel">Parallel</option>
+                  <option value="pipeline">Pipeline</option>
+                </select>
+              </label>
+            </div>
+            <div class="sc-row">
+              <select id="inline-swarm-tpl" class="aselect aselect-sm aselect-grow">
+                <option value="">Auto (reuse VMs or build Ubuntu template)</option>
+              </select>
+              <label class="achk"><input type="checkbox" id="inline-swarm-cleanup" checked /> Cleanup</label>
+            </div>
+          </div>
+        </div>
+
+        <div id="agent-status-bar" class="agent-bar hidden">
+          <span class="pulse"></span>
+          <span id="agent-status-text">Running…</span>
+          <div class="agent-bar-acts">
+            <button id="btn-agent-pause" class="micro-btn">Pause</button>
+            <button id="btn-agent-stop" class="micro-btn danger-item">Stop</button>
+          </div>
+        </div>
+
+        <div id="approval-banner" class="approval-box hidden"></div>
+
+        <div id="chat-timeline" class="chat-timeline"></div>
+
+        <!-- Codex / OpenCode Style Prompt Composer -->
+        <div class="composer">
+          <div id="autocomplete-popup" class="ac-popup hidden"></div>
+          <textarea id="prompt-input" class="composer-input" rows="3" placeholder="Ask NOCA Studio to build VMs, install Windows/Linux, control screens, or run an AI swarm…  (/ commands, @ VM)"></textarea>
+          <div class="composer-bar">
+            <div class="composer-left">
+              <button id="btn-snap-now" class="micro-btn" title="View focused VM screenshot">📷 Snap</button>
+              <button id="btn-slash-help" class="micro-btn">/cmds</button>
+              <span class="mono-dim">Ctrl+Enter</span>
+            </div>
+            <div class="composer-right">
+              <button id="btn-inject" class="abtn abtn-sm hidden">Inject</button>
+              <button id="btn-send" class="abtn abtn-sm abtn-primary">Send ↵</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Adobe Status Bar -->
+    <footer class="statusbar">
+      <div class="sb-left">
+        <span id="ws-indicator" class="status-dot-txt">● Connected</span>
+        <span id="sb-active-vm">No local VM selected</span>
+      </div>
+      <div class="sb-right">
+        <span id="sb-engine">Native GTK + Looking Glass · Click VM to Capture (Right-Ctrl = Release) · Seamless SPICE</span>
+        <span>F11 Fullscreen · Ctrl+K Palette</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Swarm Launcher Modal -->
+  <div id="modal-swarm" class="modal hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h2>Launch Multi-VM AI Agent Swarm</h2>
+        <button class="panel-icon modal-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field">Swarm Objective
+          <textarea id="sw-goal" rows="3" class="ainput" placeholder="e.g. Spin up Ubuntu VMs, run tests in parallel, and synthesize a unified report."></textarea>
+        </label>
+        <div class="grid-3">
+          <label class="field">Swarm Size (0 = Auto, or any count)
+            <input id="sw-size" type="number" min="0" max="256" value="0" class="ainput" />
+          </label>
+          <label class="field">Strategy
+            <select id="sw-strategy" class="aselect">
+              <option value="coordinator">Coordinator (Plan → Workers → Report)</option>
+              <option value="parallel">Parallel Broadcast</option>
+              <option value="pipeline">Pipeline Handoff</option>
+            </select>
+          </label>
+          <label class="field">Worker Engine
+            <select id="sw-mode" class="aselect">
+              <option value="computer-use">NOCA Agent (Vision + Tools)</option>
+              <option value="opencode">OpenCode CLI + MCP</option>
+            </select>
+          </label>
+        </div>
+        <div class="field">Existing Local VMs (optional — leave unchecked to auto-spawn/build)
+          <div id="sw-vm-checks" class="check-box"></div>
+        </div>
+        <div class="grid-2">
+          <label class="field">Spawn Template (optional)
+            <select id="sw-template" class="aselect">
+              <option value="">Auto (use template or build linux-microvm)</option>
+            </select>
+          </label>
+          <label class="field">Lifecycle
+            <label class="achk" style="margin-top:6px"><input type="checkbox" id="sw-cleanup" checked /> Auto-destroy ephemeral disposable VMs when done</label>
+          </label>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="abtn modal-close">Cancel</button>
+        <button id="btn-launch-swarm-confirm" class="abtn abtn-primary">⚡ Launch Swarm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Models & API Providers Modal -->
+  <div id="modal-models" class="modal hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h2>AI Models &amp; Providers</h2>
+        <button class="panel-icon modal-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="mono-dim">Auto-loaded from OpenCode auth, <code>~/.noca/router.yaml</code>, and <code>~/.config/opencode/opencode.jsonc</code>. Click <strong>Test</strong> to verify any endpoint live.</div>
+        <div id="models-table" class="models-list"></div>
+        <hr class="hr" />
+        <div class="grid-2">
+          <label class="field">Display Name <input id="mp-name" class="ainput" placeholder="e.g. Claude Sonnet 4.5 (OpenRouter)" /></label>
+          <label class="field">Provider Type
+            <select id="mp-provider" class="aselect">
+              <option value="openai">OpenAI-Compatible (OpenRouter / vLLM / NOCA Router / Ollama)</option>
+              <option value="anthropic">Anthropic Messages API</option>
+            </select>
+          </label>
+          <label class="field">Base URL <input id="mp-url" class="ainput" placeholder="https://openrouter.ai/api/v1" /></label>
+          <label class="field">Model ID <input id="mp-model" class="ainput" placeholder="deepseek/deepseek-v4.1-flash-1214" /></label>
+          <label class="field">API Key Env Var <input id="mp-key-env" class="ainput" placeholder="OPENROUTER_API_KEY" /></label>
+          <label class="field">Direct API Key (optional) <input id="mp-key" type="password" class="ainput" placeholder="stored locally in studio.db" /></label>
+        </div>
+        <div class="row-between">
+          <div class="toggle-pair">
+            <label class="achk"><input type="checkbox" id="mp-vision" checked /> Vision</label>
+            <label class="achk"><input type="checkbox" id="mp-tools" checked /> Tools</label>
+            <label class="achk"><input type="checkbox" id="mp-default" /> Set Default</label>
+          </div>
+          <button id="btn-save-model" class="abtn abtn-primary">Save Model</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command Palette (Ctrl+K) -->
+  <div id="modal-palette" class="modal hidden">
+    <div class="modal-card palette-card">
+      <input id="palette-input" class="palette-input" placeholder="Search commands, VMs, Looking Glass, swarms…" autocomplete="off" />
+      <div id="palette-list" class="palette-list"></div>
+    </div>
+  </div>
+
+  <!-- Screenshot Lightbox -->
+  <div id="modal-lightbox" class="modal hidden">
+    <div class="lightbox-wrap">
+      <img id="lightbox-img" alt="VM Screenshot" />
+      <button class="abtn modal-close">Close</button>
+    </div>
+  </div>
+
+  <!-- Seamless Fullscreen Floating Top HUD + Slide-Over AI Quick-Prompt -->
+  <div id="fs-hud" class="fs-hud hidden">
+    <div class="fs-pill">
+      <div class="adobe-tile" style="width:20px;height:20px;font-size:10px">Ns</div>
+      <select id="fs-vm-select" class="aselect aselect-sm" title="Switch Fullscreen VM"></select>
+      <span id="fs-src-tag" class="tag blue">FB</span>
+      <button id="btn-fs-lg" class="abtn abtn-sm abtn-primary" title="Embed / Exclusive Native Looking Glass">Looking Glass</button>
+      <button id="btn-fs-ai" class="abtn abtn-sm" title="Toggle AI Agent Overlay (Ctrl+Space)">✦ AI Agent</button>
+      <button id="btn-fs-kb" class="abtn abtn-sm">⌨ KB: ON</button>
+      <button id="btn-fs-snap" class="abtn abtn-sm">📷</button>
+      <button id="btn-fs-exit" class="abtn abtn-sm abtn-danger" title="Exit Fullscreen (F11)">✕ Exit Fullscreen</button>
+    </div>
+  </div>
+
+  <div id="toast-root" class="toast-root"></div>
+
+  <script src="/api.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

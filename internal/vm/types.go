@@ -9,6 +9,7 @@ type Kind string
 
 const (
 	KindMultipass Kind = "multipass"
+	KindLibvirt   Kind = "libvirt"
 	KindBYOVM     Kind = "byovm"
 	KindLocal     Kind = "local"
 )
@@ -69,6 +70,22 @@ type MultipassDetails struct {
 	Disk         string `yaml:"disk"`
 }
 
+type LibvirtDetails struct {
+	DomainName  string `yaml:"domain_name"`
+	DomainUUID  string `yaml:"domain_uuid,omitempty"`
+	GuestOS     string `yaml:"guest_os,omitempty"`
+	AgentSocket string `yaml:"agent_socket,omitempty"`
+	QGASocket   string `yaml:"qga_socket,omitempty"`
+	ShareDir    string `yaml:"share_dir,omitempty"`
+	ShareTag    string `yaml:"share_tag,omitempty"`
+	KVMFRName   string `yaml:"kvmfr_name,omitempty"`
+	SPICEPort   int    `yaml:"spice_port,omitempty"`
+	Template    string `yaml:"template,omitempty"`
+	DiskPath    string `yaml:"disk_path,omitempty"`
+	NVRAMPath   string `yaml:"nvram_path,omitempty"`
+	GPUProfile  string `yaml:"gpu_profile,omitempty"`
+}
+
 type Record struct {
 	CredentialRef       string            `yaml:"credential_ref,omitempty"`
 	ID                  string            `yaml:"id"`
@@ -93,6 +110,7 @@ type Record struct {
 	CreatedAt           time.Time         `yaml:"created_at"`
 	UpdatedAt           time.Time         `yaml:"updated_at"`
 	Multipass           *MultipassDetails `yaml:"multipass,omitempty"`
+	Libvirt             *LibvirtDetails   `yaml:"libvirt,omitempty"`
 }
 
 type CreateProgressKind string

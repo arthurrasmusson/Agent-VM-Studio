@@ -58,8 +58,12 @@ func (r *sftpRemote) Remove(p string) error {
 }
 func (r *sftpRemote) Close() error { r.stop(); _ = r.client.Close(); return r.ssh.Close() }
 
-// Dial uses the same pinned SSH trust as VM management. Passwords never enter a frame.
+// Dial uses virtio-fs for libvirt VMs with a host share, and otherwise uses
+// the same pinned SSH trust as VM management. Passwords never enter a frame.
 func Dial(ctx context.Context, record vm.Record) (Remote, string, error) {
+	if record.Kind == vm.KindLibvirt && record.Libvirt != nil && strings.TrimSpace(record.Libvirt.ShareDir) != "" {
+		return NewVirtioFSRemote(record.Libvirt.ShareDir)
+	}
 	address := net.JoinHostPort(record.Address, strconv.Itoa(record.Port))
 	config := &ssh.ClientConfig{User: record.Username, Auth: []ssh.AuthMethod{ssh.Password(record.Password), ssh.KeyboardInteractive(func(_ string, _ string, q []string, _ []bool) ([]string, error) {
 		a := make([]string, len(q))

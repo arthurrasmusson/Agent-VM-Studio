@@ -857,6 +857,36 @@ noca sandbox upload <target> <local-path> [destination] [flags]
 
 For directory uploads, destination is the parent; the source basename is appended. Existing destinations are rejected. Uploads do not merge directories.
 
+## studio
+
+Launch NOCA Studio desktop GUI IDE for multi-VM Looking Glass and AI agent swarms
+
+```text
+noca studio [flags]
+noca studio [command]
+```
+
+Subcommands: `mcp`.
+
+| Option | Meaning and default |
+| --- | --- |
+| `--addr string` | Listen address for Studio backend (default "127.0.0.1:7740") |
+| `--db string` | SQLite database path |
+| `--headless` | Run backend HTTP/WS server without opening a GUI window |
+| `--web` | Open Studio in default web browser |
+
+### studio mcp
+
+Run the NOCA Studio MCP server over stdio for OpenCode/Claude/Codex
+
+```text
+noca studio mcp [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--db string` | SQLite database path |
+
 ## task
 
 Manage persisted harness tasks and Lite service requests
@@ -1170,7 +1200,7 @@ Manage local and BYOVM machines
 noca vm [command]
 ```
 
-Subcommands: `add`, `create`, `credentials`, `dashboard`, `destroy`, `list`, `remove`, `services`, `test`, `trust`, `tunnel`.
+Subcommands: `add`, `build`, `create`, `credentials`, `dashboard`, `destroy`, `disp`, `docker`, `doctor`, `export-dockerfile`, `host-setup`, `info`, `install`, `list`, `remove`, `restart`, `run`, `services`, `shell`, `start`, `status`, `stop`, `template`, `test`, `trust`, `tunnel`, `view`, `wait`.
 
 ### vm add
 
@@ -1213,9 +1243,37 @@ noca vm add local [flags]
 
 Provisions controllers on the operator machine without SSH. Choose an advertised address reachable from the sandbox. This does not establish SSH/SFTP artifact transport.
 
+### vm build
+
+Build and provision a libvirt VM or TemplateVM from a VMfile
+
+```text
+noca vm build [VMfile] [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--base-image string` | Local cloud image path or URL for Linux builds |
+| `--cpus int` | Override guest CPU core count |
+| `--driver string` | Override guest GPU driver (auto\|nvidia\|nvdriver\|nvdriver-windows\|nouveau\|none) |
+| `-f, --file string` | Path to a VMfile, Dockerfile, or directory containing one |
+| `--force` | Replace an existing VM with the same name |
+| `--gpu stringArray` | Attach GPU spec (e.g. passthrough:0000:01:00.0, sriov:auto, mdev:&lt;type&gt;, vgsp:2g, none) |
+| `--install` | Start unattended Windows install immediately after creating media |
+| `--iso string` | Windows or installer ISO path |
+| `--json` | Output JSON |
+| `--memory string` | Override guest RAM (e.g. 4096M, 8G) |
+| `--name string` | Override VM name |
+| `--register` | Register the libvirt VM in the NOCA VM registry (~/.noca/vms.yaml) (default true) |
+| `--ssh-pwauth` | Enable SSH password authentication in Linux cloud-init |
+| `--start` | Start the VM after build completes |
+| `--template string` | Store the built VM as a read-only TemplateVM with this name |
+| `--timeout float` | Provisioning timeout in seconds (default 1200) |
+| `--virtio-win string` | Path to virtio-win.iso for Windows guests |
+
 ### vm create
 
-Create and provision a new local Multipass VM
+Create and provision a new local Multipass or libvirt/vGSP VM
 
 ```text
 noca vm create [flags]
@@ -1223,7 +1281,25 @@ noca vm create [flags]
 
 | Option | Meaning and default |
 | --- | --- |
+| `--base-image string` | Local cloud image path or URL for Linux builds |
+| `--cpus int` | Override guest CPU core count |
+| `--driver string` | Override guest GPU driver (auto\|nvidia\|nvdriver\|nvdriver-windows\|nouveau\|none) |
+| `-f, --file string` | Path to a VMfile, Dockerfile, or directory containing one |
+| `--force` | Replace an existing VM with the same name |
+| `--gpu stringArray` | Attach GPU spec (e.g. passthrough:0000:01:00.0, sriov:auto, mdev:&lt;type&gt;, vgsp:2g, none) |
+| `--install` | Start unattended Windows install immediately after creating media |
+| `--iso string` | Windows or installer ISO path |
+| `--json` | Output JSON |
+| `--memory string` | Override guest RAM (e.g. 4096M, 8G) |
+| `--name string` | Override VM name |
+| `--provider string` | VM provider (multipass\|libvirt) (default "multipass") |
+| `--register` | Register the libvirt VM in the NOCA VM registry (~/.noca/vms.yaml) (default true) |
 | `--service-tag string` | Controller package tag (v0.0.6 from Releases or controllers-dev-1.2.3 from Actions); overrides configured version |
+| `--ssh-pwauth` | Enable SSH password authentication in Linux cloud-init |
+| `--start` | Start the VM after build completes |
+| `--template string` | Store the built VM as a read-only TemplateVM with this name |
+| `--timeout float` | Provisioning timeout in seconds (default 1200) |
+| `--virtio-win string` | Path to virtio-win.iso for Windows guests |
 
 ### vm credentials
 
@@ -1251,6 +1327,174 @@ noca vm destroy <name> [flags]
 
 Deletes a managed Multipass instance and removes its registration. External BYOVM and local machines are not deleted.
 
+### vm disp
+
+Run a program inside a transient disposable clone of a TemplateVM
+
+```text
+noca vm disp <template> [-- <program> [args...]] [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--cwd string` | Working directory inside the guest |
+| `--env stringArray` | Environment variable KEY=VALUE (repeatable) |
+| `--fullscreen` | Open GUI viewer fullscreen |
+| `--gui` | Launch Looking Glass / SPICE viewer and couple process lifecycle |
+| `--no-share` | Disable all host virtio-fs shares (default) |
+| `--share stringArray` | Expose a host directory via virtio-fs (repeatable) |
+| `--shell` | Execute program arguments through guest shell |
+| `--start-timeout float` | VM startup timeout in seconds (default 180) |
+| `--timeout float` | Command execution timeout in seconds |
+
+### vm docker
+
+Docker image import/export and live container + volume migration helpers
+
+```text
+noca vm docker [command]
+```
+
+Subcommands: `export`, `images`, `import`, `move`, `ps`, `pull`.
+
+### vm docker export
+
+Copy a Docker image from a Linux VM back to the host via virtio-fs
+
+```text
+noca vm docker export <vm> <image> [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--json` | Output JSON |
+| `--tag string` | Optional target tag on the host |
+
+### vm docker images
+
+List Docker images on host or inside a Linux VM
+
+```text
+noca vm docker images [target] [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--json` | Output JSON |
+
+### vm docker import
+
+Copy a Docker image from the host into a Linux VM via virtio-fs
+
+```text
+noca vm docker import <image> <vm> [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--json` | Output JSON |
+| `--tag string` | Optional target tag inside the guest |
+
+### vm docker move
+
+Live-migrate a Docker container and its named volumes between host and VMs
+
+```text
+noca vm docker move <service> [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--from string` | Source endpoint ('host' or VM name) |
+| `--json` | Output JSON |
+| `--keep-source` | Keep source container after migration |
+| `--keep-volume` | Keep source named volumes after migration |
+| `--no-volumes` | Skip migrating named volumes |
+| `--to string` | Destination endpoint ('host' or VM name) |
+
+### vm docker ps
+
+List Docker ps on host or inside a Linux VM
+
+```text
+noca vm docker ps [target] [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--json` | Output JSON |
+
+### vm docker pull
+
+Ensure a Docker image is present inside a Linux VM (via virtio-fs or pull)
+
+```text
+noca vm docker pull <image> <vm> [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--json` | Output JSON |
+
+### vm doctor
+
+Verify host libvirt, KVM, OVMF, swtpm, virtiofsd, and GPU prerequisites
+
+```text
+noca vm doctor [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--json` | Output JSON |
+
+### vm export-dockerfile
+
+Print a strictly standard Dockerfile for a VMfile
+
+```text
+noca vm export-dockerfile <VMfile> [flags]
+```
+
+### vm host-setup
+
+Install libvirt/KVM/OVMF/TPM/virtiofsd deps, vmfe assets, and optional vGSP host setup
+
+```text
+noca vm host-setup [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--bdf string` | Pin physical GPU PCI BDF (e.g. 0000:01:00.0) |
+| `--dry-run` | Print actions without modifying the host |
+| `--host-driver string` | Host GPU driver when using --with-vgsp (nvidia\|nvdriver\|nouveau\|none) |
+| `--load-vgsp` | Implies --with-vgsp and loads vgsp.ko immediately without rebooting |
+| `--no-host-video` | Disable virtual host display function when using --with-vgsp |
+| `--skip-packages` | Skip distro package installation |
+| `--vgsp-version string` | Pin a specific vgsp-dkms release version (implies --with-vgsp) |
+| `--with-vgsp` | Opt in to installing Open-IOV vgsp-dkms and enabling vmfe-vgsp.service |
+
+### vm info
+
+Show host GPUs, mediated device profiles, tools, templates, and libvirt VMs
+
+```text
+noca vm info [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--json` | Output JSON |
+
+### vm install
+
+Start an unattended install-mode VM without waiting
+
+```text
+noca vm install <name> [flags]
+```
+
 ### vm list
 
 List registered VMs
@@ -1268,6 +1512,39 @@ noca vm remove <name> [flags]
 ```
 
 Unlinks associated sandboxes and removes registration and local controller trust/credential state. Leaves the target machine running.
+
+### vm restart
+
+Restart a libvirt VM
+
+```text
+noca vm restart <name> [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--force` | Force power-off before starting |
+| `--json` | Output JSON |
+| `--no-wait` | Do not wait for vmfe-guest after start |
+| `--timeout float` | Startup wait timeout in seconds (default 240) |
+
+### vm run
+
+Run a CLI or GUI program inside a libvirt VM via vmfe-guest
+
+```text
+noca vm run <name> [-- <program> [args...]] [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--cwd string` | Working directory inside the guest |
+| `--env stringArray` | Environment variable KEY=VALUE (repeatable) |
+| `--fullscreen` | Open GUI viewer fullscreen |
+| `--gui` | Launch Looking Glass / SPICE viewer and couple process lifecycle |
+| `--shell` | Execute program arguments through guest shell |
+| `--start-timeout float` | VM startup timeout in seconds (default 180) |
+| `--timeout float` | Command execution timeout in seconds |
 
 ### vm services
 
@@ -1311,6 +1588,134 @@ Stop only service processes owned by the active NOCA package
 noca vm services stop <name> [flags]
 ```
 
+### vm shell
+
+Open an interactive vmfe-guest shell for a libvirt VM
+
+```text
+noca vm shell <name> [flags]
+```
+
+### vm start
+
+Start a libvirt VM and wait for vmfe-guest
+
+```text
+noca vm start <name> [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--json` | Output JSON |
+| `--no-wait` | Do not wait for vmfe-guest to become ready |
+| `--timeout float` | Startup wait timeout in seconds (default 240) |
+
+### vm status
+
+Show libvirt VM status (or list all libvirt VMs)
+
+```text
+noca vm status [name] [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--json` | Output JSON |
+
+### vm stop
+
+Stop a libvirt VM cleanly and release any mediated devices
+
+```text
+noca vm stop <name> [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--force` | Force power-off instead of ACPI shutdown |
+| `--json` | Output JSON |
+| `--timeout float` | Shutdown timeout in seconds (default 60) |
+
+### vm template
+
+Manage Qubes-style read-only TemplateVMs for instant CoW clones
+
+```text
+noca vm template [command]
+```
+
+Subcommands: `clone`, `create`, `ls`, `mark`, `rm`.
+
+### vm template clone
+
+Create a persistent AppVM CoW clone from a TemplateVM
+
+```text
+noca vm template clone <template> <name> [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--json` | Output JSON |
+| `--start` | Start the cloned AppVM immediately |
+
+### vm template create
+
+Build a VMfile directly into a TemplateVM
+
+```text
+noca vm template create <template> [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--base-image string` | Local Linux cloud image path or URL |
+| `-f, --file string` | VMfile path or directory (default ".") |
+| `--force` | Replace an existing build VM |
+| `--install` | Start unattended Windows install immediately |
+| `--iso string` | Installer ISO path |
+| `--json` | Output JSON |
+| `--timeout float` | Build timeout in seconds (default 1200) |
+| `--virtio-win string` | virtio-win.iso path |
+| `--vm-name string` | Temporary build VM name |
+
+### vm template ls
+
+List stored TemplateVMs
+
+```text
+noca vm template ls [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--json` | Output JSON |
+
+### vm template mark
+
+Convert a stopped VM into an immutable read-only TemplateVM
+
+```text
+noca vm template mark <vm> <template> [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--json` | Output JSON |
+
+### vm template rm
+
+Delete a TemplateVM
+
+```text
+noca vm template rm <name> [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--force` | Delete even if AppVMs reference this template |
+| `--json` | Output JSON |
+
 ### vm test
 
 Validate SSH connectivity, or service health for a local target
@@ -1350,3 +1755,30 @@ noca vm tunnel <name> [flags]
 | `--local-host string` | local tunnel bind host (default "127.0.0.1") |
 | `--local-port int` | local tunnel bind port |
 | `--remote-port int` | remote noVNC port (default 6080) |
+
+### vm view
+
+Open the Looking Glass or SPICE viewer for a libvirt VM
+
+```text
+noca vm view <name> [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--dry-run` | Print the viewer command without launching it |
+| `--fullscreen` | Start viewer in fullscreen mode |
+
+### vm wait
+
+Wait for unattended Windows installation and provisioning to finish
+
+```text
+noca vm wait <name> [flags]
+```
+
+| Option | Meaning and default |
+| --- | --- |
+| `--json` | Output JSON |
+| `--template string` | Store completed VM as a TemplateVM |
+| `--timeout float` | Wait timeout in seconds (default 1800) |
