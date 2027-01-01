@@ -29,6 +29,7 @@ var (
 	vramMiBRE        = regexp.MustCompile(`(\d+)\s*MiB`)
 	vramGiBRE        = regexp.MustCompile(`(?i)(\d+)\s*GiB`)
 	vramTypeGiBRE    = regexp.MustCompile(`-(\d+)g$`)
+	vramTypeMiBRE    = regexp.MustCompile(`-(\d+)m$`)
 )
 
 // GPUInfo describes a host PCI GPU (vendor-neutral: NVIDIA, AMD, Intel, etc.).
@@ -240,6 +241,10 @@ func parseMdevVRAM(tname, display, desc string) int {
 		n, _ := strconv.Atoi(m[1])
 		return n * 1024
 	}
+	if m := vramTypeMiBRE.FindStringSubmatch(tname); m != nil {
+		n, _ := strconv.Atoi(m[1])
+		return n
+	}
 	return 0
 }
 
@@ -384,7 +389,7 @@ func resolveOneGPUSpec(spec VMSpec, gpus []GPUInfo, item string) (Attachment, bo
 	switch kind {
 	case "", "none":
 		return Attachment{}, false, nil
-	case "vgsp", "vgpu", "mdev":
+	case "vgsp", "vgpu", "vgpu_rs", "openiov", "mdev":
 		return resolveMdevSpec(spec, gpus, item, kind, val)
 	case "passthrough", "vfio", "pci":
 		if val == "" {
@@ -399,8 +404,26 @@ func resolveOneGPUSpec(spec VMSpec, gpus []GPUInfo, item string) (Attachment, bo
 }
 
 func resolveMdevSpec(spec VMSpec, gpus []GPUInfo, item, kind, val string) (Attachment, bool, error) {
+	claimedVgpuRS := VgpuRSClaimedBDFs()
+	restrictToVgpuRS := kind == "vgpu_rs" || kind == "openiov"
+	excludeVgpuRS := kind == "vgsp"
+	if restrictToVgpuRS {
+		if !IsVgpuRSLoaded() {
+			return Attachment{}, false, fmt.Errorf("gpu spec %q requires open-iov-rs (vgpu_rs.ko) to be loaded on host", item)
+		}
+		if len(claimedVgpuRS) == 0 {
+			return Attachment{}, false, fmt.Errorf("gpu spec %q: vgpu_rs.ko is loaded but reports no claimed PCI BDFs in /sys/module/vgpu_rs/parameters/bdf", item)
+		}
+	}
 	for _, g := range gpus {
 		if isBlacklistedPCI(g.BDF, spec.BlacklistPCI) {
+			continue
+		}
+		isClaimed := claimedVgpuRS[strings.ToLower(g.BDF)]
+		if restrictToVgpuRS && !isClaimed {
+			continue
+		}
+		if excludeVgpuRS && isClaimed {
 			continue
 		}
 		types := ListMdevTypes(g.BDF)
@@ -416,7 +439,11 @@ func resolveMdevSpec(spec VMSpec, gpus []GPUInfo, item, kind, val string) (Attac
 		}
 	}
 	var avail []string
-	for _, t := range AllMdevTypes(gpus) {
+	allTypes := AllMdevTypes(gpus)
+	if restrictToVgpuRS {
+		allTypes = FilterVgpuRSMdevTypes(allTypes)
+	}
+	for _, t := range allTypes {
 		avail = append(avail, t.TypeName)
 	}
 	return Attachment{}, false, fmt.Errorf("no mdev type matches %q on available GPUs (available: %s)", item, firstNonEmpty(strings.Join(avail, ", "), "none"))
@@ -557,11 +584,68 @@ func DetectGPUArch(gpu *GPUInfo) string {
 		return "ga102"
 	case d >= 0x2600 && d <= 0x2AFF:
 		return "ad102"
+	case d >= 0x2E00 && d <= 0x2EFF:
+		return "gb10"
 	case d >= 0x2B00 && d <= 0x2FFF:
 		return "gb202"
 	default:
 		return "tu102"
 	}
+}
+
+// IsVgpuRSLoaded reports whether the open-iov-rs kernel module (vgpu_rs.ko) is active.
+func IsVgpuRSLoaded() bool {
+	return dirExists("/sys/module/vgpu_rs")
+}
+
+// VgpuRSClaimedBDFs parses the canonical PCI BDF(s) claimed by vgpu_rs.ko from sysfs.
+// Returns an empty map if the module is not loaded or the bdf parameter is missing/empty.
+func VgpuRSClaimedBDFs() map[string]bool {
+	claimed := make(map[string]bool)
+	raw, err := os.ReadFile("/sys/module/vgpu_rs/parameters/bdf")
+	if err != nil {
+		return claimed
+	}
+	for _, tok := range strings.Split(strings.TrimSpace(string(raw)), ",") {
+		t := strings.ToLower(strings.TrimSpace(tok))
+		if t == "" {
+			continue
+		}
+		if strings.Count(t, ":") == 1 {
+			t = "0000:" + t
+		}
+		claimed[t] = true
+	}
+	return claimed
+}
+
+// HasVgpuRSAttachment reports whether any mdev attachment belongs to a GPU claimed by vgpu_rs.ko.
+func HasVgpuRSAttachment(atts []Attachment) bool {
+	claimed := VgpuRSClaimedBDFs()
+	if len(claimed) == 0 {
+		return false
+	}
+	for _, a := range atts {
+		if a.Kind == "mdev" && claimed[strings.ToLower(a.BDF)] {
+			return true
+		}
+	}
+	return false
+}
+
+// FilterVgpuRSMdevTypes restricts mdev types to PCI parents claimed by vgpu_rs.ko.
+func FilterVgpuRSMdevTypes(all []MdevType) []MdevType {
+	claimed := VgpuRSClaimedBDFs()
+	if len(claimed) == 0 {
+		return nil
+	}
+	var out []MdevType
+	for _, mt := range all {
+		if claimed[strings.ToLower(mt.Parent)] {
+			out = append(out, mt)
+		}
+	}
+	return out
 }
 
 // FirmwarePathForArch locates a GSP firmware file under /lib/firmware.

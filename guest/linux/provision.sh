@@ -117,10 +117,14 @@ case "$VMFE_DRIVER" in
     ;;
   nvidia)
     mkdir -p /etc/modprobe.d
-    cat > /etc/modprobe.d/nvidia-vgsp.conf <<'NVEOF'
+    if [ "${VMFE_GPU_BACKEND:-vgsp}" = "vgpu_rs" ]; then
+      rm -f /etc/modprobe.d/nvidia-vgsp.conf
+    else
+      cat > /etc/modprobe.d/nvidia-vgsp.conf <<'NVEOF'
 options nvidia NVreg_RegistryDwords="RMInstLoc=0xAAAAAAAA;RMInstLoc2=0xAAAAAAAA;RMInstLoc3=0xAAAAAAAA"
 options nvidia_uvm uvm_disable_hmm=1
 NVEOF
+    fi
     if have nvidia-smi && nvidia-smi >/dev/null 2>&1; then
       log "NVIDIA guest driver already active"
     else

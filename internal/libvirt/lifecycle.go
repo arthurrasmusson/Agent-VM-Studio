@@ -326,7 +326,7 @@ func BuildXMLFromMeta(meta VMMeta) (string, error) {
 	if meta.Spec.Firmware != "bios" && meta.Spec.Firmware != "seabios" {
 		opts.NVRAMPath = meta.NVRAM
 	}
-	if win && meta.Installed && !meta.InstallMode && hasMdevAttachment(meta.Attachments) && meta.Spec.Display == "looking-glass" && (meta.Spec.Video == "" || meta.Spec.Video == "auto") {
+	if win && meta.Installed && !meta.InstallMode && hasMdevAttachment(meta.Attachments) && !HasVgpuRSAttachment(meta.Attachments) && meta.Spec.Display == "looking-glass" && (meta.Spec.Video == "" || meta.Spec.Video == "auto") {
 		opts.VideoNone = true
 	}
 	return BuildDomainXML(meta.Spec, meta.Name, opts)
