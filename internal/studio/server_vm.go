@@ -131,7 +131,12 @@ func (st *Studio) runAsyncBuild(spec libvirt.VMSpec, baseImage, iso string, star
 	logFn := func(line string) {
 		st.Hub.Publish(Event{Type: "build.log", VM: spec.Name, Data: map[string]any{"line": line}})
 	}
-	if specWantsVGSP(spec) && !fileExistsPath("/sys/module/vgsp") {
+	if specWantsVgpuRS(spec) {
+		if !fileExistsPath("/sys/module/vgpu_rs") {
+			logFn("ERROR: open-iov-rs (vgpu_rs.ko) is not loaded on host; load with `sudo vgpu-rs-ctl.sh load <BDF>`")
+			return
+		}
+	} else if specWantsVGSP(spec) && !InspectVGSPHost().Loaded {
 		logFn("Loading Open-IOV vgsp.ko on host for GPU virtualization...")
 		if _, err := EnsureVGSPHost(st.background, firstNonEmptyStr(spec.HostDriver, "nvidia")); err != nil {
 			logFn("ERROR loading vgsp: " + err.Error())

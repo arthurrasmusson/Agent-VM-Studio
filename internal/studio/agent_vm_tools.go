@@ -84,7 +84,11 @@ func (ae *AgentEngine) toolVMBuild(ctx context.Context, args map[string]any) (st
 		return "", err
 	}
 	applyBuildOverrides(&spec, args)
-	if specWantsVGSP(spec) && !fileExistsPath("/sys/module/vgsp") {
+	if specWantsVgpuRS(spec) {
+		if !fileExistsPath("/sys/module/vgpu_rs") {
+			return "", fmt.Errorf("gpu spec requires open-iov-rs (vgpu_rs.ko), which is not loaded on host (load via `sudo vgpu-rs-ctl.sh load <BDF>` with hazard_ack=1)")
+		}
+	} else if specWantsVGSP(spec) && !InspectVGSPHost().Loaded {
 		ae.Hub.Publish(Event{Type: "build.log", VM: spec.Name, Data: map[string]any{"line": "[agent] Loading Open-IOV vgsp.ko on host for GPU virtualization..."}})
 		if _, err := EnsureVGSPHost(ctx, firstNonEmptyStr(spec.HostDriver, "nvidia")); err != nil {
 			return "", err

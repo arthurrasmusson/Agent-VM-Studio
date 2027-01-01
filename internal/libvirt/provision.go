@@ -183,11 +183,30 @@ func buildLinuxProvisionEnv(spec VMSpec, name string) []string {
 	dockerFlag := boolDigit(spec.Docker || len(spec.DockerImages) > 0)
 	microFlag := boolDigit(spec.MicroVM)
 	lgFlag := boolDigit(spec.Display == "looking-glass")
+	gpuBackend := "vgsp"
+	explicitBackend := false
+	for _, g := range spec.GPU {
+		low := strings.ToLower(strings.TrimSpace(g))
+		if strings.HasPrefix(low, "vgpu_rs") || strings.HasPrefix(low, "openiov") {
+			gpuBackend = "vgpu_rs"
+			explicitBackend = true
+			break
+		}
+		if strings.HasPrefix(low, "vgsp") {
+			gpuBackend = "vgsp"
+			explicitBackend = true
+			break
+		}
+	}
+	if !explicitBackend && IsVgpuRSLoaded() && !dirExists("/sys/module/vgsp") {
+		gpuBackend = "vgpu_rs"
+	}
 	return []string{
 		envAssign("VMFE_HOSTNAME", name),
 		envAssign("VMFE_USER", spec.GuestUser()),
 		envAssign("VMFE_DRIVER", spec.EffectiveDriver()),
 		envAssign("VMFE_DRIVER_VERSION", spec.DriverVersion),
+		envAssign("VMFE_GPU_BACKEND", gpuBackend),
 		envAssign("VMFE_DESKTOP", spec.Desktop),
 		envAssign("VMFE_KERNEL", spec.Kernel),
 		envAssign("VMFE_DOCKER", dockerFlag),

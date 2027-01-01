@@ -210,6 +210,10 @@ func writeDomainDevices(b *strings.Builder, spec VMSpec, name, gos, archName, di
 	if err := writeHostdevs(b, opts.Attachments, spec.USB); err != nil {
 		return err
 	}
+	if archName == "aarch64" && hasMdevAttachment(opts.Attachments) {
+		// Required by open-iov-rs on DGX Spark GB10 (0FB unified-sysmem SMMUv3 pinning).
+		b.WriteString("    <iommu model='virtio'/>\n")
+	}
 	writeGraphicsAndMisc(b, spec, name, gos, display, tpm, opts)
 	b.WriteString("  </devices>\n")
 	return nil
@@ -217,7 +221,9 @@ func writeDomainDevices(b *strings.Builder, spec VMSpec, name, gos, archName, di
 
 func writeControllers(b *strings.Builder, attCount int) {
 	b.WriteString("    <controller type='pci' index='0' model='pcie-root'/>\n")
-	for i := range attCount {
+	// Always keep at least one pcie-root-port ready so 0-GPU VMs can hotplug open-iov-rs mdevs live.
+	portCount := max(1, attCount)
+	for i := range portCount {
 		fmt.Fprintf(b, "    <controller type='pci' index='%d' model='pcie-root-port'><model name='pcie-root-port'/>"+
 			"<target chassis='%d' port='0x%x'/><address type='pci' domain='0x0000' bus='0x00' slot='0x%02x' function='0x0'/></controller>\n",
 			i+1, i+1, 0x10+i, i+1)

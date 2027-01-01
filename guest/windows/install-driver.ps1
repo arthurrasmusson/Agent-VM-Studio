@@ -125,6 +125,8 @@ switch ($Mode.ToLower()) {
             if (-not (Test-Path $gd)) { New-Item -Path $gd -Force -ErrorAction SilentlyContinue | Out-Null }
             Set-ItemProperty -Path $gd -Name "TdrDelay" -Type DWord -Value 30 -ErrorAction SilentlyContinue
             Set-ItemProperty -Path $gd -Name "TdrDdiDelay" -Type DWord -Value 30 -ErrorAction SilentlyContinue
+            # Disable HAGS (HwSchMode=1) for Windows 11 24H2/26H2 compatibility with open-iov-rs / vGSP
+            Set-ItemProperty -Path $gd -Name "HwSchMode" -Type DWord -Value 1 -ErrorAction SilentlyContinue
             Get-ChildItem "HKLM:\SYSTEM\CurrentControlSet\Enum\PCI\VEN_10DE*" -ErrorAction SilentlyContinue | ForEach-Object {
                 Get-ChildItem $_.PSPath -ErrorAction SilentlyContinue | ForEach-Object {
                     $msiKey = Join-Path $_.PSPath "Device Parameters\Interrupt Management\MessageSignaledInterruptProperties"
